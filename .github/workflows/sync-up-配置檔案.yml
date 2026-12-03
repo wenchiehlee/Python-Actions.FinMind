@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Sync up
-        uses: BetaHuhn/repo-file-sync-action@latest
+        uses: wenchiehlee/repo-file-sync-action@v1
         with:
           GH_PAT: ${{ secrets.REPO_FILE_SYNC_WENCHIEHLEE }}
           CONFIG_PATH: .github/sync-配置檔案.yml
