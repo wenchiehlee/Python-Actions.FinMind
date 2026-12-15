@@ -57,8 +57,8 @@ def main():
     base_url = "https://raw.githubusercontent.com/wenchiehlee/Selenium-Actions.Auction/refs/heads/main"
     
     # Task 1: Observation List
-    # URL encoded: %E8%A7%80%E5%AF%9F%E5%90%8D%E5%96%AE.csv
-    url_obs = f"{base_url}/%E8%A7%80%E5%AF%9F%E5%90%8D%E5%96%AE.csv"
+    # URL encoded: %E8%A7%80%E5%AF%9F%E6%B8%85%E5%96%AE.csv
+    url_obs = f"{base_url}/%E8%A7%80%E5%AF%9F%E6%B8%85%E5%96%AE.csv"
     file_obs = "StockID_TWSE_TPEX.csv"
     success_obs = download_file(url_obs, file_obs, "觀察名單", add_taiex=True)
 
@@ -75,8 +75,7 @@ def main():
         print("所有名單更新完成! 🎉")
     else:
         print("部分名單更新失敗，請檢查錯誤訊息。 ⚠️")
-        if not success_obs and not success_focus:
-             exit(1)
+        raise SystemExit("Required stock list download failed.")
 
 if __name__ == "__main__":
     main()
