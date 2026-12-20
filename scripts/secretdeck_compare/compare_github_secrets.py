@@ -30,9 +30,10 @@ RECIPIENT_RE = re.compile(r"age1[023456789acdefghjklmnpqrstuvwxyz]{58}")
 NAME_RE = re.compile(r"[A-Z][A-Z0-9_]{0,127}")
 ID_RE = re.compile(r"[a-z0-9][a-z0-9_.:/-]{0,127}")
 CHILD = (
-    "import hmac,os,sys; n=sys.argv[1]; i=sys.argv[2]; a=os.getenv('SD_INPUT_'+i,''); "
-    "b=os.getenv(n,''); sys.exit(2 if not a or not b else "
-    "0 if hmac.compare_digest(a.encode('utf-8'),b.encode('utf-8')) else 1)"
+    "import hmac,os,sys; i=sys.argv[1]; n=sys.argv[2]; "
+    "a=os.getenv('SD_INPUT_'+i,''); b=os.getenv(n,''); "
+    "sys.exit(12 if not a or not b else "
+    "(0 if hmac.compare_digest(a.encode('utf-8'),b.encode('utf-8')) else 11))"
 )
 
 
@@ -205,19 +206,18 @@ def compare(device, bundle, repository, expected_names):
                     == "319d982aef5a3adcdc05f6baeb36a0549cb5098b7763f6a5f48b5a2e236a4326",
                     "fnox_binary_untrusted")
             for index, name in enumerate(expected_names):
-                input_name = "SD_INPUT_" + str(index)
                 if name not in ciphertexts:
                     results[name] = "MISSING"
                     continue
-                if not os.environ.get(input_name, ""):
+                if not os.environ.get("SD_INPUT_" + str(index), ""):
                     results[name] = "MISSING"
                     continue
                 env = {"PATH": os.defpath, "HOME": "/tmp", "PYTHONUNBUFFERED": "1",
-                       input_name: os.environ[input_name]}
+                       "SD_INPUT_" + str(index): os.environ["SD_INPUT_" + str(index)]}
                 command = [fnox, "--config", str(config), "--no-daemon",
                            "--non-interactive", "--if-missing", "empty", "exec",
                            "--only", name, "--", sys.executable, "-I", "-c", CHILD,
-                           name, str(index)]
+                           str(index), name]
                 try:
                     proc = subprocess.run(command, env=env, stdin=subprocess.DEVNULL,
                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -226,9 +226,9 @@ def compare(device, bundle, repository, expected_names):
                     continue
                 if proc.returncode == 0:
                     results[name] = "MATCH"
-                elif proc.returncode == 1:
+                elif proc.returncode == 11:
                     results[name] = "MISMATCH"
-                elif proc.returncode == 2:
+                elif proc.returncode == 12:
                     results[name] = "MISSING"
     except Denied as exc:
         reason = str(exc)
