@@ -236,11 +236,14 @@ def compare(device, bundle, repository, expected_names):
         reason = "protected_runtime_unavailable"
     except (ValueError, TypeError, KeyError, subprocess.SubprocessError, UnicodeError):
         reason = "runtime_validation_failed"
-    report = {"schema": "secret-deck-github-compare-v1", "results": results,
-              "secret_values_emitted": False}
-    if reason:
-        report["reason"] = reason
-    return report
+    statuses = ("MATCH", "MISMATCH", "MISSING", "UNKNOWN")
+    safe_results = {
+        name: results[name] if results[name] in statuses else "UNKNOWN"
+        for name in expected_names
+    }
+    return {"schema": "secret-deck-github-compare-v1",
+            "results": safe_results,
+            "secret_values_emitted": False}
 
 
 def main():
@@ -254,10 +257,10 @@ def main():
         report = compare(device, bundle, repository, names)
         print(json.dumps(report, sort_keys=True))
         return 0 if all(value == "MATCH" for value in report["results"].values()) else 1
-    except Denied as exc:
+    except Denied:
         print(json.dumps({"schema": "secret-deck-github-compare-v1",
-                          "results": {}, "reason": str(exc),
-                          "secret_values_emitted": False}, sort_keys=True))
+                          "results": {}, "secret_values_emitted": False},
+                         sort_keys=True))
         return 1
 
 
