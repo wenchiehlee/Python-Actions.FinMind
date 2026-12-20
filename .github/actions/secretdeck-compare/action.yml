@@ -24,7 +24,9 @@ runs:
       run: |
         set -euo pipefail
         image="secret-deck-github-compare:${GITHUB_SHA}"
-        trap 'docker image rm "$image" >/dev/null 2>&1 || true' EXIT
+        receipt_dir="$(mktemp -d /dev/shm/secretdeck-receipt.XXXXXX)"
+        chmod 700 "$receipt_dir"
+        trap 'docker image rm "$image" >/dev/null 2>&1 || true; rm -rf "$receipt_dir"' EXIT
         slug="$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]' | tr '/' '-')"
         bundle="/volume1/secret-deck/runtime/bundles/nas-docker/github-comparisons/${slug}"
         args=(--rm --log-driver=none --network=none --read-only
@@ -32,6 +34,7 @@ runs:
           --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
           --mount type=bind,src=/volume1/secret-deck/runtime/devices/nas-docker,dst=/run/secret-deck/device,readonly
           --mount "type=bind,src=${bundle},dst=/run/secret-deck/bundle,readonly"
+          --mount "type=bind,src=${receipt_dir},dst=/run/secret-deck/receipt"
           --env SECRET_DECK_NAMES_JSON --env GITHUB_REPOSITORY)
         index=0
         while IFS= read -r name; do
@@ -40,9 +43,10 @@ runs:
           index=$((index + 1))
         done < <(python3 -c 'import json,os; print("\n".join(json.loads(os.environ["SECRET_DECK_NAMES_JSON"])))')
         set +e
-        report="$(docker run "${args[@]}" "$image")"
+        docker run "${args[@]}" "$image"
         compare_status=$?
         set -e
+        report="$(cat "$receipt_dir/comparison.json")"
         printf '%s\n' "$report"
         printf '%s' "$report" | docker run --rm -i --log-driver=none --network=none \
           --read-only --user 0:0 --security-opt=no-new-privileges --cap-drop=ALL \

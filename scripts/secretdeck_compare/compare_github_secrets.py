@@ -255,12 +255,16 @@ def main():
         device = Path(os.environ.get("SECRET_DECK_DEVICE_DIR", "/run/secret-deck/device"))
         bundle = Path(os.environ.get("SECRET_DECK_BUNDLE_DIR", "/run/secret-deck/bundle/current"))
         report = compare(device, bundle, repository, names)
-        print(json.dumps(report, sort_keys=True))
+        receipt_dir = Path("/run/secret-deck/receipt")
+        receipt = receipt_dir / "comparison.json"
+        fd = os.open(receipt, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                     0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(report, stream, sort_keys=True)
+            stream.flush()
+            os.fsync(stream.fileno())
         return 0 if all(value == "MATCH" for value in report["results"].values()) else 1
     except Denied:
-        print(json.dumps({"schema": "secret-deck-github-compare-v1",
-                          "results": {}, "secret_values_emitted": False},
-                         sort_keys=True))
         return 1
 
 
