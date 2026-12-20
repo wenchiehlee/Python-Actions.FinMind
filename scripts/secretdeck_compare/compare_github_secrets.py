@@ -31,9 +31,8 @@ NAME_RE = re.compile(r"[A-Z][A-Z0-9_]{0,127}")
 ID_RE = re.compile(r"[a-z0-9][a-z0-9_.:/-]{0,127}")
 CHILD = (
     "import hmac,os,sys; n=sys.argv[1]; a=os.getenv('GH_'+n,''); "
-    "b=os.getenv(n,''); print('MISSING' if not a or not b else "
-    "'MATCH' if hmac.compare_digest(a.encode('utf-8'),b.encode('utf-8')) "
-    "else 'MISMATCH')"
+    "b=os.getenv(n,''); sys.exit(2 if not a or not b else "
+    "0 if hmac.compare_digest(a.encode('utf-8'),b.encode('utf-8')) else 1)"
 )
 
 
@@ -219,18 +218,16 @@ def compare(device, bundle, repository, expected_names):
                            "--only", name, "--", sys.executable, "-I", "-c", CHILD, name]
                 try:
                     proc = subprocess.run(command, env=env, stdin=subprocess.DEVNULL,
-                                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                           timeout=30, check=False)
                 except (OSError, subprocess.SubprocessError):
                     continue
-                output = proc.stdout.decode("ascii", errors="ignore").strip()
                 if proc.returncode == 0:
-                    if output == "MATCH":
-                        results[name] = "MATCH"
-                    elif output == "MISMATCH":
-                        results[name] = "MISMATCH"
-                    elif output == "MISSING":
-                        results[name] = "MISSING"
+                    results[name] = "MATCH"
+                elif proc.returncode == 1:
+                    results[name] = "MISMATCH"
+                elif proc.returncode == 2:
+                    results[name] = "MISSING"
     except Denied as exc:
         reason = str(exc)
     except OSError:
