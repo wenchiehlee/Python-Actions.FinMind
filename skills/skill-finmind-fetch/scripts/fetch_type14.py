@@ -12,9 +12,17 @@ import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
 
-from fetch_to_csv import fetch_data, process_stock_data
+from fetch_to_csv import fetch_data, process_stock_data, utc_timestamp_str
 from token_env import TokenRotator
 
+import sys as _sys
+_sys.path.append("/app/projects/Secret-Deck/scripts")
+try:
+    from secret_loader import load_from_secret
+except ImportError:
+    pass
+else:
+    load_from_secret()
 load_dotenv()
 
 OUTPUT_COLUMNS = [
@@ -68,7 +76,7 @@ def aggregate_weekly(daily, stock_code, company_name):
     daily["_week"] = daily["_date"] - pd.to_timedelta(daily["_date"].dt.weekday, unit="D")
     rows = []
     previous_close = None
-    timestamp = datetime.now().isoformat(timespec="seconds")
+    timestamp = utc_timestamp_str()
     for week_start, group in daily.groupby("_week", sort=True):
         group = group.sort_values("_date")
         last = group.iloc[-1]

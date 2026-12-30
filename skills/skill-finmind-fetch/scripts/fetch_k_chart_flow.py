@@ -7,9 +7,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
-from fetch_to_csv import fetch_data
+from fetch_to_csv import fetch_data, utc_timestamp_str
 from price_cache import cached_dataset, cached_price
 from token_env import TokenRotator
+import sys as _sys
+_sys.path.append("/app/projects/Secret-Deck/scripts")
+try:
+    from secret_loader import load_from_secret
+except ImportError:
+    pass
+else:
+    load_from_secret()
 load_dotenv()
 
 def eps_series(records):
@@ -29,7 +37,7 @@ def build(stock_id,name,prices,pers,financials,frequency,kind):
   px['_week']=px.date-pd.to_timedelta(px.date.dt.weekday,unit='D'); px['_period']=px._week.map(lambda x:f'{x.isocalendar().year%100:02d}W{x.isocalendar().week:02d}')
  groups=px.groupby('_period',sort=True); pe['date']=pd.to_datetime(pe.get('date'),errors='coerce') if not pe.empty else pd.Series(dtype='datetime64[ns]'); pe['PER']=pd.to_numeric(pe.get('PER'),errors='coerce') if not pe.empty else pd.Series(dtype=float); pe=pe.dropna(subset=['date']).sort_values('date') if not pe.empty else pe
  multipliers=(9,11,13,15,17,19) if frequency=='monthly' else (15,18,21,24,27,30)
- rows=[]; prev=np.nan; stamp=datetime.now().isoformat(timespec='seconds')
+ rows=[]; prev=np.nan; stamp=utc_timestamp_str()
  for period,g in groups:
   last=g.iloc[-1]; close=float(last.close); change=close-prev if pd.notna(prev) else np.nan
   if frequency=='daily': label=period

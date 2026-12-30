@@ -2,7 +2,7 @@
 """Incrementally derive Type 17 from a FinMind Type 18 snapshot, without API calls."""
 import argparse
 import csv
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -30,7 +30,7 @@ def derive(daily, existing):
             groups[key] = row
     if {code for code, week in groups} != stocks:
         raise ValueError('Daily input does not cover all existing weekly stocks')
-    stamp = datetime.now(ZoneInfo('Asia/Taipei')).isoformat(timespec='seconds')
+    stamp = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     prior_close = {}
     updated = set()
     for (stock, week), daily_row in sorted(groups.items()):

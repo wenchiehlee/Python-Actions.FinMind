@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'skills/skill-finmind-fetch/scripts'))
-from fetch_to_csv import fetch_data
+from fetch_to_csv import fetch_data, utc_timestamp_str
 from token_env import TokenRotator
 
 QUARTERS = ['第一季', '第二季', '第三季', '第四季']
@@ -87,7 +87,7 @@ def main():
             if baseline is not None:
                 row[f'{label}_漲跌_元'] = str(close - baseline)
                 row[f'{label}_漲跌_pct'] = str(round((close - baseline) / baseline * 100, 2)) if baseline else ''
-            stamp = datetime.now(ZoneInfo('Asia/Taipei')).isoformat(timespec='seconds')
+            stamp = utc_timestamp_str()
             row.update(file_type='StockHisAnaQuar', source_file=f'FinMind_API_TaiwanStockPrice_{stock}',
                        download_success='True', download_timestamp=download_stamp,
                        process_timestamp=stamp, stage1_process_timestamp=stamp)

@@ -13,7 +13,7 @@ import math
 import os
 import time
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import requests
@@ -212,7 +212,7 @@ def build_rows(stock_id, company_name, records):
             "每股淨現金流量 (元)當期現金及約當現金淨增減數 / 發行股數": None,
             "每股自由現金流量 (元)(營業活動之淨現金流入(出) + 投資活動之淨現金流入(出)) / 發行股數": None,
             "file_type": "finmind_type16", "source_file": "FinMind API",
-            "download_success": True, "download_timestamp": datetime.now().isoformat(timespec="seconds"),
+            "download_success": True, "download_timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         })
         growth_labels = {
             "cash": "現金", "receivables": "應收帳款", "inventory": "存貨",
@@ -244,6 +244,14 @@ def load_header():
 
 
 def main():
+    import sys as _sys
+    _sys.path.append("/app/projects/Secret-Deck/scripts")
+    try:
+        from secret_loader import load_from_secret
+    except ImportError:
+        pass
+    else:
+        load_from_secret()
     load_dotenv()
     parser = argparse.ArgumentParser()
     parser.add_argument("--stock-id", default="2330")

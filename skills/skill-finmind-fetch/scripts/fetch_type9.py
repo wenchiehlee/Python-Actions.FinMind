@@ -7,9 +7,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
-from fetch_to_csv import fetch_data
+from fetch_to_csv import fetch_data, utc_timestamp_str
 from price_cache import cached_price
 from token_env import TokenRotator
+import sys as _sys
+_sys.path.append("/app/projects/Secret-Deck/scripts")
+try:
+    from secret_loader import load_from_secret
+except ImportError:
+    pass
+else:
+    load_from_secret()
 load_dotenv()
 
 QUARTER_LABELS = ["第一季", "第二季", "第三季", "第四季"]
@@ -33,7 +41,7 @@ def build(stock_id, name, prices):
         quarters[(year, q)] = {"open": float(g.iloc[0].open), "close": float(g.iloc[-1].close)}
 
     rows = []
-    timestamp = datetime.now().isoformat(timespec="seconds")
+    timestamp = utc_timestamp_str()
     previous_close = np.nan
     for year in sorted(px.year.unique()):
         row = {"stock_code": str(stock_id).zfill(4), "company_name": name, "年度": str(int(year))}

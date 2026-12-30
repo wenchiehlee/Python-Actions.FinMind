@@ -66,7 +66,7 @@ def combine_type(financial_root: Path, type_id: str, stem: str) -> tuple[Path, i
                     writer.writerow(header)
                 elif file_header != header:
                     raise SystemExit(f"Column mismatch in {path}: expected {header}, got {file_header}")
-                process_timestamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+                process_timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                 for row in reader:
                     if type_id == "16":
                         for field in ("process_timestamp", "stage1_process_timestamp"):

@@ -7,9 +7,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
-from fetch_to_csv import fetch_data
+from fetch_to_csv import fetch_data, utc_timestamp_str
 from price_cache import cached_price
 from token_env import TokenRotator
+import sys as _sys
+_sys.path.append("/app/projects/Secret-Deck/scripts")
+try:
+    from secret_loader import load_from_secret
+except ImportError:
+    pass
+else:
+    load_from_secret()
 load_dotenv()
 COLUMNS=["stock_code","company_name","股利_發放_期間","股利_所屬_期間","現金股利_盈餘","現金股利_公積","現金股利_合計","股票股利_盈餘","股票股利_公積","股票股利_合計","股利_合計","填息_花費_日數","填權_花費_日數","股價_年度","現金殖利率_除息前_價格","現金殖利率_除息前_利率","現金殖利率_年均價_價格","現金殖利率_年均價_利率","現金殖利率_成交價_價格","現金殖利率_成交價_利率","現金殖利率_最高價_價格","現金殖利率_最高價_利率","現金殖利率_最低價_價格","現金殖利率_最低價_利率","file_type","source_file","download_success","download_timestamp","process_timestamp","stage1_process_timestamp"]
 def num(v):
@@ -25,7 +33,7 @@ def build(stock_id,name,dividends,prices):
  grouped=d.groupby("period_year",sort=True)
  if not p.empty:
   p["date"]=pd.to_datetime(p["date"],errors="coerce"); p["year"]=p.date.dt.year
- rows=[]; previous=np.nan; stamp=datetime.now().isoformat(timespec="seconds")
+ rows=[]; previous=np.nan; stamp=utc_timestamp_str()
  for year,g in grouped:
   cash=g.CashEarningsDistribution.map(num).sum(); reserve=g.CashStatutorySurplus.map(num).sum(); stock=g.StockEarningsDistribution.map(num).sum(); stock_reserve=g.StockStatutorySurplus.map(num).sum(); total_cash=cash+reserve; total_stock=stock+stock_reserve; total=total_cash+total_stock
   row={"stock_code":str(stock_id).zfill(4),"company_name":name,"股利_發放_期間":str(year),"股利_所屬_期間":str(int(g.belong_year.dropna().iloc[0])) if g.belong_year.notna().any() else "-","現金股利_盈餘":cash,"現金股利_公積":reserve,"現金股利_合計":total_cash,"股票股利_盈餘":stock,"股票股利_公積":stock_reserve,"股票股利_合計":total_stock,"股利_合計":total,"填息_花費_日數":"-","填權_花費_日數":"-","股價_年度":str(year),"file_type":"DividendDetail","source_file":f"FinMind_API_TaiwanStockDividend_{str(stock_id).zfill(4)}","download_success":True,"download_timestamp":stamp,"process_timestamp":stamp,"stage1_process_timestamp":stamp}

@@ -4,13 +4,26 @@ import argparse
 import requests
 import pandas as pd
 import numpy as np
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import logging
 import time
 from dotenv import load_dotenv
 from token_env import TokenRotator
 
+import sys as _sys
+_sys.path.append("/app/projects/Secret-Deck/scripts")
+try:
+    from secret_loader import load_from_secret
+except ImportError:
+    pass
+else:
+    load_from_secret()
 load_dotenv()
+
+
+def utc_timestamp_str() -> str:
+    """Return a timezone-explicit UTC timestamp for CSV metadata."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 # Add parent directory to sys.path to enable self_update imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -229,8 +242,7 @@ def process_index_data(price_df, margin_df, company_name="台灣加權指數"):
     
     # Calculate fields for 0000
     rows = []
-    now_cst = datetime.now() + timedelta(hours=8)
-    timestamp_str = now_cst.strftime("%Y-%m-%d %H:%M:%S CST")
+    timestamp_str = utc_timestamp_str()
     
     for _, row in m_df.iterrows():
         date_str = row["date"]
@@ -321,8 +333,7 @@ def process_stock_data(stock_code, price_df, margin_df, company_name):
     m_df = price_df.merge(margin_df, on="date", how="left") if not margin_df.empty else price_df.copy()
     
     rows = []
-    now_cst = datetime.now() + timedelta(hours=8)
-    timestamp_str = now_cst.strftime("%Y-%m-%d %H:%M:%S CST")
+    timestamp_str = utc_timestamp_str()
     
     for _, row in m_df.iterrows():
         date_str = row["date"]
